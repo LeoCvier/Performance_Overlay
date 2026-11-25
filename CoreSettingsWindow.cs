@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using WpfBinding = System.Windows.Data.Binding;
 using System.Windows.Media;
+using System.Diagnostics;
 using PerformanceOverlay.PluginApi;
 using WpfColor = System.Windows.Media.Color;
 using WpfBrush = System.Windows.Media.Brush;
@@ -528,6 +529,23 @@ public partial class MainWindow
             noteContent.Children.Add(new TextBlock { Text = L("FPS display behavior"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = WpfBrushes.White });
             noteContent.Children.Add(new TextBlock { Text = L("After a focus change, FPS fields show — while waiting for frame data. If no data arrives within five seconds, the dashes remain for five seconds and the FPS fields hide until data returns. After active capture goes quiet, the same five-second dash period starts after five seconds without a frame."), Foreground = Brush(Muted), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
             note.Child = noteContent; page.Children.Add(note);
+
+            var security = Card();
+            var securityContent = new StackPanel();
+            securityContent.Children.Add(new TextBlock { Text = L("Defender false positives"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = WpfBrushes.White });
+            securityContent.Children.Add(new TextBlock { Text = L("Unsigned builds can be flagged by security software. A warning alone does not prove that a file is malicious or safe. PerformanceOverlay processes readings locally and does not send overlay data or settings to our servers, but local software can still access files allowed to your Windows account. Do not add a broad Defender exclusion. Submit the exact blocked file and detection name to Microsoft for review."), Foreground = Brush(Muted), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 12) });
+            securityContent.Children.Add(Button(L("Report a possible false positive"), Brush(Surface2), WpfBrushes.White, () =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("https://www.microsoft.com/en-us/wdsi/filesubmission") { UseShellExecute = true });
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show(ex.Message, L("Could not open the Microsoft submission page"), MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }));
+            security.Child = securityContent; page.Children.Add(security);
             return page;
         }
 

@@ -38,6 +38,135 @@ Name: "{autodesktop}\PerformanceOverlay"; Filename: "{app}\{#MyAppExeName}"; Tas
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Code]
+const
+  PerformanceOverlayUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D9D8F21-4D55-4DB5-8D4B-9E2B4B5B7A31}_is1';
+
+function FindLegacyMachineInstall(var InstallDir: String): Boolean;
+var
+  CandidateDir: String;
+  ProgramFiles64: String;
+  ProgramFiles32: String;
+begin
+  Result := False;
+  // This setup is per-user (PrivilegesRequired=lowest), so autopf resolves to
+  // the user's Programs folder. Check legacy machine installs against common Program Files.
+  ProgramFiles64 := AddBackslash(RemoveBackslashUnlessRoot(ExpandConstant('{commonpf64}')));
+  ProgramFiles32 := AddBackslash(RemoveBackslashUnlessRoot(ExpandConstant('{commonpf32}')));
+
+  if RegQueryStringValue(HKLM64, PerformanceOverlayUninstallKey, 'InstallLocation', CandidateDir) then
+  begin
+    CandidateDir := RemoveBackslashUnlessRoot(ExpandFileName(CandidateDir));
+    if PathStartsWith(CandidateDir, ProgramFiles64, True) or PathStartsWith(CandidateDir, ProgramFiles32, True) then
+    begin
+      InstallDir := CandidateDir;
+      Result := True;
+      Exit;
+    end;
+  end;
+
+  if IsWin64 and RegQueryStringValue(HKLM32, PerformanceOverlayUninstallKey, 'InstallLocation', CandidateDir) then
+  begin
+    CandidateDir := RemoveBackslashUnlessRoot(ExpandFileName(CandidateDir));
+    if PathStartsWith(CandidateDir, ProgramFiles64, True) or PathStartsWith(CandidateDir, ProgramFiles32, True) then
+    begin
+      InstallDir := CandidateDir;
+      Result := True;
+    end;
+  end;
+end;
+
+function FindCurrentUserInstall(var InstallDir: String): Boolean;
+var
+  CandidateDir: String;
+  LocalAppDataDir: String;
+begin
+  Result := False;
+  if not RegQueryStringValue(HKCU, PerformanceOverlayUninstallKey, 'InstallLocation', CandidateDir) then
+    Exit;
+
+  CandidateDir := RemoveBackslashUnlessRoot(ExpandFileName(CandidateDir));
+  LocalAppDataDir := AddBackslash(RemoveBackslashUnlessRoot(ExpandConstant('{localappdata}')));
+  if PathStartsWith(CandidateDir, LocalAppDataDir, True) then
+  begin
+    InstallDir := CandidateDir;
+    Result := True;
+  end;
+end;
+
+function RunPreviousUninstaller(const InstallDir: String; const Elevated: Boolean): Boolean;
+var
+  Uninstaller: String;
+  Verb: String;
+  ErrorCode: Integer;
+begin
+  Uninstaller := AddBackslash(InstallDir) + 'unins000.exe';
+  if not FileExists(Uninstaller) then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  Verb := '';
+  if Elevated then
+    Verb := 'runas';
+  Result := ShellExec(Verb, Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS', InstallDir, SW_HIDE, ewWaitUntilTerminated, ErrorCode);
+end;
+
+function InitializeSetup(): Boolean;
+var
+  LegacyInstallDir: String;
+  CurrentUserInstallDir: String;
+  HasLegacyInstall: Boolean;
+  HasCurrentUserInstall: Boolean;
+begin
+  Result := True;
+  HasLegacyInstall := FindLegacyMachineInstall(LegacyInstallDir);
+  HasCurrentUserInstall := FindCurrentUserInstall(CurrentUserInstallDir);
+  if not HasLegacyInstall and not HasCurrentUserInstall then
+    Exit;
+
+  if HasLegacyInstall and not FileExists(AddBackslash(LegacyInstallDir) + 'unins000.exe') then
+  begin
+    MsgBox('A previous system-wide PerformanceOverlay installation was found, but its uninstaller is missing. Remove that installation from Windows Settings before continuing.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+
+  if HasCurrentUserInstall and not FileExists(AddBackslash(CurrentUserInstallDir) + 'unins000.exe') then
+  begin
+    MsgBox('An existing per-user PerformanceOverlay installation was found, but its uninstaller is missing. Remove it from Windows Settings before continuing.', mbError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+
+  if MsgBox('Setup will first uninstall the existing PerformanceOverlay version, then install this build. Your settings in AppData will be kept. Continue?', mbConfirmation, MB_YESNO) <> IDYES then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  if HasLegacyInstall then
+  begin
+    MsgBox('Windows will ask for administrator permission to remove the older system-wide installation.', mbInformation, MB_OK);
+    if not RunPreviousUninstaller(LegacyInstallDir, True) or RegKeyExists(HKLM64, PerformanceOverlayUninstallKey) or
+       (IsWin64 and RegKeyExists(HKLM32, PerformanceOverlayUninstallKey)) then
+    begin
+      MsgBox('The old system-wide version could not be fully removed. Setup will stop so it cannot override the new version.', mbError, MB_OK);
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  if HasCurrentUserInstall then
+  begin
+    if not RunPreviousUninstaller(CurrentUserInstallDir, False) or RegKeyExists(HKCU, PerformanceOverlayUninstallKey) then
+    begin
+      MsgBox('The existing per-user version could not be fully removed. Setup will stop.', mbError, MB_OK);
+      Result := False;
+    end;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;

@@ -823,6 +823,8 @@ public partial class MainWindow : Window
             if (!RegisterHotKey(hwnd, pair.Key, h.Modifiers, h.Key)) failed.Add($"{h.Display} (error {Marshal.GetLastWin32Error()})");
         }
         if (failed.Count == 0) return true;
+        var failureMessage = string.Join("; ", failed);
+        LocalLog.Write("Hotkeys", $"Global shortcut registration failed: {failureMessage}");
         if (showErrors) System.Windows.MessageBox.Show(Ui("These hotkeys could not be registered:\n") + string.Join("\n", failed), "Performance Overlay", MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
