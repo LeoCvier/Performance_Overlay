@@ -10,7 +10,7 @@ PerformanceOverlay loads trusted .NET plugin assemblies that implement `IOverlay
 
 Each plugin is shown as a checked menu item. Uncheck it to hide its view from the overlay, or check it to show it again. Plugins in the plugin folder are loaded automatically the next time PerformanceOverlay starts. Use **Plugins → Open plugins folder** to inspect the installed files.
 
-Plugins run inside PerformanceOverlay and have the same permissions as the application. The current installer runs the application with administrator privileges, so only load plugin files from sources you trust.
+Plugins run inside PerformanceOverlay and have the same permissions as the application. The installer runs the application with the signed-in user's normal permissions, so only load plugin files from sources you trust.
 
 ## Plugin contract
 

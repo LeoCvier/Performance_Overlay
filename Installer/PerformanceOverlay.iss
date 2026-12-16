@@ -74,7 +74,6 @@ begin
     end;
   end;
 end;
-
 function FindCurrentUserInstall(var InstallDir: String): Boolean;
 var
   CandidateDir: String;
@@ -109,7 +108,34 @@ begin
   Verb := '';
   if Elevated then
     Verb := 'runas';
-  Result := ShellExec(Verb, Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS', InstallDir, SW_HIDE, ewWaitUntilTerminated, ErrorCode);
+  ErrorCode := -1;
+  Result := ShellExec(Verb, Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS', InstallDir, SW_HIDE, ewWaitUntilTerminated, ErrorCode) and (ErrorCode = 0);
+end;
+
+function LegacyAutostartTaskExists(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\schtasks.exe'), '/Query /TN "PerformanceOverlay" /FO LIST /NH', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function RemoveLegacyAutostartTask(const AllowElevation: Boolean): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := not LegacyAutostartTaskExists();
+  if Result then
+    Exit;
+
+  if Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "PerformanceOverlay" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+  begin
+    Result := not LegacyAutostartTaskExists();
+    if Result then
+      Exit;
+  end;
+
+  if AllowElevation and ShellExec('runas', ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "PerformanceOverlay" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) then
+    Result := not LegacyAutostartTaskExists();
 end;
 
 function InitializeSetup(): Boolean;
@@ -123,7 +149,14 @@ begin
   HasLegacyInstall := FindLegacyMachineInstall(LegacyInstallDir);
   HasCurrentUserInstall := FindCurrentUserInstall(CurrentUserInstallDir);
   if not HasLegacyInstall and not HasCurrentUserInstall then
+  begin
+    if not RemoveLegacyAutostartTask(True) then
+    begin
+      MsgBox('A legacy PerformanceOverlay startup task could not be removed. Setup will stop so an older version cannot start over this installation.', mbError, MB_OK);
+      Result := False;
+    end;
     Exit;
+  end;
 
   if HasLegacyInstall and not FileExists(AddBackslash(LegacyInstallDir) + 'unins000.exe') then
   begin
@@ -163,14 +196,19 @@ begin
     begin
       MsgBox('The existing per-user version could not be fully removed. Setup will stop.', mbError, MB_OK);
       Result := False;
+      Exit;
     end;
+  end;
+
+  if not RemoveLegacyAutostartTask(True) then
+  begin
+    MsgBox('The legacy PerformanceOverlay startup task could not be removed. Setup will stop so an older version cannot start over this installation.', mbError, MB_OK);
+    Result := False;
   end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ResultCode: Integer;
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurStep = ssInstall then
-    Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "PerformanceOverlay" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if (CurUninstallStep = usUninstall) and not RemoveLegacyAutostartTask(True) then
+    MsgBox('PerformanceOverlay was removed, but its legacy startup task could not be removed. Run schtasks /Delete /TN "PerformanceOverlay" /F from an elevated terminal to finish cleanup.', mbError, MB_OK);
 end;

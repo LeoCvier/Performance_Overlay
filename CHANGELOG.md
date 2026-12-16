@@ -2,6 +2,12 @@
 
 This file records the published versions of PerformanceOverlay and the changes included in each release.
 
+## [Unreleased]
+
+- Remove legacy elevated startup tasks during upgrades and uninstall, and stop setup if an old task could make a previous installation start over the new one.
+- Report unavailable global shortcuts at startup, prevent key-repeat floods, and log shortcut registration and activation for troubleshooting.
+- Point the installation guide at the latest release and correct plugin and installer documentation to match current per-user behavior.
+
 ## [1.3.2] - 2026-11-22
 
 - Refine the modern settings window and custom dropdown styling for the public release.

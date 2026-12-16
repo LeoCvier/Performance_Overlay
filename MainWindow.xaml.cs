@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private const uint ModControl = 0x0002;
     private const uint ModShift = 0x0004;
     private const uint ModWin = 0x0008;
+    private const uint ModNoRepeat = 0x4000;
     private const int WmHotkey = 0x0312;
     private const string PluginCatalogUrl = "https://github.com/LeoCvier/Performance-Overlay-Plugins";
     private string LegacyCustomizationPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PerformanceOverlay", "customizable-overlay.json");
@@ -328,7 +329,7 @@ public partial class MainWindow : Window
         _source = HwndSource.FromHwnd(hwnd);
         _source?.AddHook(WndProc);
 
-        RegisterConfiguredHotkeys(hwnd, showErrors: false);
+        RegisterConfiguredHotkeys(hwnd, showErrors: true);
 
         try
         {
@@ -820,7 +821,10 @@ public partial class MainWindow : Window
         {
             var h = pair.Value;
             if (h.Key == 0) continue; // Hotkey bewusst deaktiviert.
-            if (!RegisterHotKey(hwnd, pair.Key, h.Modifiers, h.Key)) failed.Add($"{h.Display} (error {Marshal.GetLastWin32Error()})");
+            if (!RegisterHotKey(hwnd, pair.Key, h.Modifiers | ModNoRepeat, h.Key))
+                failed.Add($"{h.Display} (error {Marshal.GetLastWin32Error()})");
+            else
+                LocalLog.Write("Hotkeys", $"Registered global shortcut: {h.Display}");
         }
         if (failed.Count == 0) return true;
         var failureMessage = string.Join("; ", failed);
@@ -1306,6 +1310,7 @@ public partial class MainWindow : Window
     {
         if (msg == WmHotkey)
         {
+            LocalLog.Write("Hotkeys", $"Global shortcut received; id={wParam.ToInt32()}");
             if (wParam.ToInt32() == HotkeyIdReset)
             {
                 lock (_fpsLock)

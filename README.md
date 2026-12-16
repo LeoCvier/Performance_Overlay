@@ -13,7 +13,7 @@ FPS values follow the focused window. After five seconds without new frame data,
 
 ## Installation
 
-Download `PerformanceOverlay-Setup-v1.1.2-x64.exe` from **Releases** and run it. The setup installs the application with its required components. You do **not** need to install the .NET runtime/SDK or a separate FPS tool.
+Download the latest `PerformanceOverlay-Setup` from [GitHub Releases](https://github.com/LeoCvier/Performance_Overlay/releases/latest) and run it. The setup installs the application with its required components. You do **not** need to install the .NET runtime/SDK or a separate FPS tool.
 
 The setup installs per-user and starts the overlay with the signed-in account's normal permissions. It adds a per-user startup entry. Some hardware readings or FPS capture sources may be unavailable when Windows restricts them to elevated processes.
 
