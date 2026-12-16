@@ -1,13 +1,13 @@
 # Building the PerformanceOverlay installer
 
-This package is prepared for Windows x64. It creates a self-contained .NET publish and compiles a standard Windows setup executable with Inno Setup 6 or 7. FPS capture reads Windows DirectX presentation events in an in-process ETW session.
+This package is prepared for Windows x64-compatible systems, including Windows 11 on Arm. It creates a self-contained .NET publish and compiles a standard Windows setup executable with Inno Setup 6.7 or 7. FPS capture reads Windows DirectX presentation events in an in-process ETW session.
 
 ## Build on Windows
 
 Requirements:
 - Windows 10/11 x64
 - .NET 8 SDK
-- Inno Setup 6 or 7
+- Inno Setup 6.7 or 7
 
 Run PowerShell in this folder:
 

@@ -26,6 +26,15 @@ if (-not $iscc) {
     throw 'Inno Setup 6 or 7 is required.'
 }
 
+$compilerVersionText = (Get-Item -LiteralPath $iscc).VersionInfo.ProductVersion
+if ($compilerVersionText -notmatch '\d+\.\d+\.\d+') {
+    throw "Could not determine the Inno Setup version from: $iscc"
+}
+$compilerVersion = [version]$Matches[0]
+if ($compilerVersion -lt [version]'6.7.0') {
+    throw 'Inno Setup 6.7 or 7 is required.'
+}
+
 # Publish application
 if (Test-Path $publish) {
     Remove-Item $publish -Recurse -Force

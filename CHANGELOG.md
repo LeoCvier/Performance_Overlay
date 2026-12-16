@@ -6,6 +6,7 @@ This file records the published versions of PerformanceOverlay and the changes i
 
 - Remove legacy elevated startup tasks during upgrades and uninstall, and stop setup if an old task could make a previous installation start over the new one.
 - Report unavailable global shortcuts at startup, prevent key-repeat floods, and log shortcut registration and activation for troubleshooting.
+- Build the installer for x64-compatible Windows systems with current Inno Setup architecture identifiers.
 - Point the installation guide at the latest release and correct plugin and installer documentation to match current per-user behavior.
 
 ## [1.3.2] - 2026-11-22
